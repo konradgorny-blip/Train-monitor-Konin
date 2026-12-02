@@ -190,7 +190,7 @@ def main():
         "pociagi": pociagi,
     }
     if not pobrano:
-        status["blad"] = "rozklad-pkp.pl nie odpowiedział serwerowi GitHuba"
+        status["blad"] = "rozklad-pkp.pl nie odpowiedział"
     with open(wyjscie, "w", encoding="utf-8") as f:
         json.dump(status, f, ensure_ascii=False, indent=2)
     print(json.dumps(status, ensure_ascii=False, indent=2))

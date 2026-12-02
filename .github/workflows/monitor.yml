@@ -21,12 +21,49 @@ permissions:
   pages: write
   id-token: write
 
+# Najwyżej jedno uruchomienie w toku i jedno oczekujące (gdy komputer jest wyłączony,
+# nie zbiera się kolejka starych sprawdzeń)
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  monitor:
+  # rozklad-pkp.pl blokuje serwery GitHuba, więc dane pobiera komputer w domu/biurze
+  # (self-hosted runner). Działa tylko, gdy komputer jest włączony.
+  pobierz:
+    if: github.event_name != 'push'
+    runs-on: [self-hosted, Windows]
+    timeout-minutes: 10
+    outputs:
+      publikuj: ${{ steps.dane.outputs.publikuj }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pobierz dane z rozklad-pkp.pl
+        id: dane
+        shell: powershell
+        run: |
+          $env:PYTHONIOENCODING = "utf-8"
+          python -m pip install --quiet --user --disable-pip-version-check requests beautifulsoup4
+          $argumenty = @("monitor.py", "status.json")
+          if ("${{ inputs.wymus }}" -eq "true") { $argumenty += "--force" }
+          python @argumenty
+          $kod = $LASTEXITCODE
+          if ($kod -eq 3) { Add-Content -Path $env:GITHUB_OUTPUT -Value "publikuj=nie" -Encoding ascii; exit 0 }
+          if ($kod -ne 0) { exit $kod }
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "publikuj=tak" -Encoding ascii
+
+      - name: Przekaż wynik
+        if: steps.dane.outputs.publikuj == 'tak'
+        uses: actions/upload-artifact@v4
+        with:
+          name: status
+          path: status.json
+          retention-days: 1
+
+  publikuj:
+    needs: pobierz
+    if: always() && (github.event_name == 'push' || needs.pobierz.outputs.publikuj == 'tak')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -34,24 +71,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Pobierz dane z rozklad-pkp.pl
-        id: dane
+      - name: Nowy status z komputera
         if: github.event_name != 'push'
-        run: |
-          pip install --quiet requests beautifulsoup4
-          FORCE=""
-          if [ "${{ inputs.wymus }}" = "true" ]; then FORCE="--force"; fi
-          set +e
-          python monitor.py site/status.json $FORCE
-          KOD=$?
-          set -e
-          if [ $KOD -eq 3 ]; then echo "publikuj=nie" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if [ $KOD -ne 0 ]; then exit $KOD; fi
-          echo "publikuj=tak" >> "$GITHUB_OUTPUT"
+        uses: actions/download-artifact@v4
+        with:
+          name: status
+          path: site
 
       - name: Zachowaj ostatni status (przy zmianie strony)
         if: github.event_name == 'push'
@@ -59,13 +84,10 @@ jobs:
           curl -sfL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/status.json?t=$(date +%s)" \
             -o site/status.json || echo "Brak wcześniejszego status.json"
 
-      - name: Przygotuj stronę
-        if: github.event_name == 'push' || steps.dane.outputs.publikuj == 'tak'
-        uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
       - name: Opublikuj na GitHub Pages
         id: deploy
-        if: github.event_name == 'push' || steps.dane.outputs.publikuj == 'tak'
         uses: actions/deploy-pages@v4

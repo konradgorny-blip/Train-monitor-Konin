@@ -67,7 +67,7 @@
 </style>
 </head>
 <body>
-  <h1>Pociągi przez Konin <small style="color:var(--slaby);font-weight:400;font-size:.7rem">v4</small></h1>
+  <h1>Pociągi przez Konin <small style="color:var(--slaby);font-weight:400;font-size:.7rem">v5</small></h1>
   <div class="stan" id="stan">wczytuję…</div>
 
   <div class="blad-danych" id="blad" hidden></div>
@@ -85,7 +85,8 @@
 
   <details id="ustawienia">
     <summary>Ustawienia</summary>
-    <p>„Sprawdź teraz” uruchamia pobranie danych z rozklad-pkp.pl na GitHubie (ok. 1 min).
+    <p>„Sprawdź teraz” zleca przez GitHuba pobranie danych z rozklad-pkp.pl Twojemu komputerowi
+      (musi być włączony). Wynik po ok. 1 min.
       Potrzebny jest token GitHuba, zapisany tylko na tym urządzeniu.</p>
     <p>Utwórz go na <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained token</a>:
       Repository access → Only select repositories → <b>Train-monitor-Konin</b>,
@@ -205,6 +206,21 @@ async function wczytajStatus() {
 
 const czekaj = ms => new Promise(r => setTimeout(r, ms));
 
+// Czy najnowsze zadanie „pobierz” wciąż czeka w kolejce (komputer wyłączony)?
+async function zadanieCzeka(token) {
+  try {
+    const h = { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github+json" };
+    const runy = await (await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=1`, { headers: h })).json();
+    const run = runy.workflow_runs && runy.workflow_runs[0];
+    if (!run) return false;
+    const zad = await (await fetch(run.jobs_url, { headers: h })).json();
+    const pobierz = (zad.jobs || []).find(j => j.name === "pobierz");
+    return !!pobierz && pobierz.status === "queued";
+  } catch {
+    return false;
+  }
+}
+
 async function sprawdzTeraz() {
   if (sprawdzanie) return;
   const token = pobierzToken();
@@ -240,15 +256,20 @@ async function sprawdzTeraz() {
     }
 
     // Czekamy, aż na stronie pojawi się status wygenerowany po kliknięciu
+    let czekaNaKomputer = false;
     while (Date.now() - start < 7 * 60 * 1000) {
-      info(`sprawdzam… ${Math.round((Date.now() - start) / 1000)} s`);
+      const s = Math.round((Date.now() - start) / 1000);
+      info(czekaNaKomputer ? `czekam na komputer (jest włączony?)… ${s} s` : `sprawdzam… ${s} s`);
       await czekaj(8000);
       if (await wczytajStatus() && Date.parse(status.wygenerowano) > start - 20000) {
         info("");
         return;
       }
+      if (!czekaNaKomputer && Date.now() - start > 45000) czekaNaKomputer = await zadanieCzeka(token);
     }
-    info("GitHub nie zdążył w 7 min – spróbuj za chwilę.", true);
+    info(czekaNaKomputer
+      ? "Komputer nie podjął zadania – włącz go, sprawdzenie wykona się samo."
+      : "Brak wyniku w 7 min – spróbuj za chwilę.", true);
   } catch (e) {
     info(`Nie udało się połączyć z GitHubem (${e.message || e}).`, true);
   } finally {
