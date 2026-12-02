@@ -30,21 +30,27 @@
     padding: 10px 12px; margin-top: 12px; font-size: .92rem; line-height: 1.35;
   }
   .blad-danych[hidden] { display: none; }
-  .karta {
-    background: var(--karta); border: 1px solid var(--ramka); border-radius: 14px;
-    padding: 8px 12px; margin-top: 14px;
+  .kafle { display: grid; gap: 10px; margin-top: 14px; }
+  .kafel {
+    background: var(--karta); border: 1px solid var(--ramka); border-left: 6px solid var(--kolor, var(--ramka));
+    border-radius: 14px; padding: 14px 16px 15px;
   }
-  .linia {
-    display: grid; grid-template-columns: 1.6em max-content 1fr; column-gap: .35em;
-    align-items: baseline; padding: 10px 0;
+  .kafel.zielony { --kolor: #34c759; }
+  .kafel.zolty { --kolor: #ffcc00; }
+  .kafel.pomaranczowy { --kolor: #ff9500; }
+  .kafel.czerwony { --kolor: #ff453a; }
+  .kafel.brak { --kolor: #8e8e93; }
+  .kafel.odjechal { --kolor: #3a3f48; opacity: .55; }
+  .gora {
+    display: flex; align-items: center; gap: 10px;
     font-family: ui-monospace, "Cascadia Mono", "Roboto Mono", "DejaVu Sans Mono", Consolas, monospace;
-    font-size: 15px; line-height: 1.35;
+    font-variant-numeric: tabular-nums;
   }
-  .linia + .linia { border-top: 1px solid var(--ramka); }
-  .kropka { font-family: "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif; }
-  .klucz { white-space: pre; font-variant-numeric: tabular-nums; }
-  .wynik { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .pusto { color: var(--slaby); padding: 14px 0; text-align: center; }
+  .kropka { font-family: "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif; font-size: 20px; line-height: 1; }
+  .godz { font-size: 26px; font-weight: 700; letter-spacing: .5px; }
+  .numer { margin-left: auto; color: var(--slaby); font-size: 18px; font-weight: 600; }
+  .wynik { margin: 6px 0 0 30px; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
+  .pusto { color: var(--slaby); padding: 18px 0; text-align: center; }
   .dol { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
   button {
     font: inherit; font-weight: 600; color: #0f1115; background: var(--akcent);
@@ -67,12 +73,12 @@
 </style>
 </head>
 <body>
-  <h1>Pociągi przez Konin <small style="color:var(--slaby);font-weight:400;font-size:.7rem">v5</small></h1>
+  <h1>Pociągi przez Konin <small style="color:var(--slaby);font-weight:400;font-size:.7rem">v6</small></h1>
   <div class="stan" id="stan">wczytuję…</div>
 
   <div class="blad-danych" id="blad" hidden></div>
 
-  <div class="karta" id="lista"><div class="pusto">Wczytuję dane…</div></div>
+  <div class="kafle" id="lista"><div class="kafel pusto">Wczytuję dane…</div></div>
 
   <div class="dol">
     <button id="sprawdz" type="button">Sprawdź teraz</button>
@@ -125,12 +131,13 @@ function minuty(hhmm) {
   return h * 60 + m;
 }
 
-function kropka(konin) {
-  if (konin === null || konin === undefined) return "⚠️";
-  if (konin === 0) return "🟢";
-  if (konin <= 5) return "🟡";
-  if (konin <= 15) return "🟠";
-  return "🔴";
+// [kropka, klasa kafla] według prognozy dla Konina
+function kolor(konin) {
+  if (konin === null || konin === undefined) return ["⚠️", "brak"];
+  if (konin === 0) return ["🟢", "zielony"];
+  if (konin <= 5) return ["🟡", "zolty"];
+  if (konin <= 15) return ["🟠", "pomaranczowy"];
+  return ["🔴", "czerwony"];
 }
 
 // Odjechał = teraz > rozkładowy odjazd z Konina + prognozowane opóźnienie
@@ -141,28 +148,34 @@ function odjechal(p, dataStatusu, teraz) {
   return teraz.min > minuty(p.godzina) + (p.konin || 0);
 }
 
-function linia(p, teraz) {
-  const godz = p.godzina || "--:--";
-  const klucz = `${godz}___${String(p.numer).padStart(4, "0")}:`;
-  let dot, wynik;
+function element(tag, klasa, tekst) {
+  const e = document.createElement(tag);
+  e.className = klasa;
+  if (tekst !== undefined) e.textContent = tekst;
+  return e;
+}
+
+// Kafel pociągu: 1. linia – kropka, godzina odjazdu z Konina, numer; 2. linia – wynik
+function kafel(p, teraz) {
+  let dot, klasa, wynik;
   if (odjechal(p, status.data, teraz)) {
-    dot = "⚪"; wynik = "odjechał";
+    [dot, klasa, wynik] = ["⚪", "odjechal", "odjechał"];
   } else if (p.akt === null) {
-    dot = "⚠️"; wynik = "brak danych";
-  } else if (p.akt === 0) {
-    dot = kropka(p.konin); wynik = "punktualnie ✓";
+    [dot, klasa, wynik] = ["⚠️", "brak", "brak danych"];
   } else {
-    dot = kropka(p.konin);
-    const k = p.konin === 0 ? "punktualnie" : `+${p.konin}`;
-    wynik = `+${p.akt} ${p.stacja || "?"} → Konin ${k}`;
+    [dot, klasa] = kolor(p.konin);
+    if (p.akt === 0) {
+      wynik = "punktualnie ✓";
+    } else {
+      const k = p.konin === 0 ? "punktualnie" : `+${p.konin}`;
+      wynik = `+${p.akt} ${p.stacja || "?"} → Konin ${k}`;
+    }
   }
-  const el = document.createElement("div");
-  el.className = "linia";
-  for (const [kl, t] of [["kropka", dot], ["klucz", klucz], ["wynik", " " + wynik]]) {
-    const s = document.createElement("span");
-    s.className = kl; s.textContent = t;
-    el.appendChild(s);
-  }
+  const el = element("div", `kafel ${klasa}`);
+  const gora = element("div", "gora");
+  gora.append(element("span", "kropka", dot), element("span", "godz", p.godzina || "--:--"),
+    element("span", "numer", String(p.numer).padStart(4, "0")));
+  el.append(gora, element("div", "wynik", wynik));
   return el;
 }
 
@@ -175,14 +188,14 @@ function rysuj() {
   if (status && status.blad) blad.textContent = `${status.blad} – spróbuj „Sprawdź teraz” za kilka minut.`;
   if (!status) {
     stan.textContent = "brak danych";
-    lista.innerHTML = '<div class="pusto">Brak danych – kliknij „Sprawdź teraz”.</div>';
+    lista.replaceChildren(element("div", "kafel pusto", "Brak danych – kliknij „Sprawdź teraz”."));
     return;
   }
   const godz = status.wygenerowano.slice(11, 16);
   const [r, m, d] = status.data.split("-");
   stan.innerHTML = "stan na <b></b>";
   stan.querySelector("b").textContent = status.data === teraz.data ? godz : `${godz} (${d}.${m}.${r})`;
-  lista.replaceChildren(...status.pociagi.map(p => linia(p, teraz)));
+  lista.replaceChildren(...status.pociagi.map(p => kafel(p, teraz)));
 }
 
 function info(tekst, blad = false) {
@@ -248,10 +261,11 @@ async function sprawdzTeraz() {
     if (!odp.ok) {
       let opis = "";
       try { opis = (await odp.json()).message || ""; } catch {}
-      const rada = odp.status === 401 ? "token nieprawidłowy lub wygasł"
+      const rada = odp.status === 401 ? "GitHub nie rozpoznaje zapisanego tokenu – wklej go ponownie w Ustawieniach"
         : (odp.status === 403 || odp.status === 404) ? "token bez dostępu do Train-monitor-Konin lub bez uprawnienia Actions: Read and write"
         : "błąd GitHuba";
       info(`Błąd ${odp.status}: ${rada}. (${opis})`, true);
+      if (odp.status === 401 || odp.status === 403 || odp.status === 404) document.getElementById("ustawienia").open = true;
       return;
     }
 
