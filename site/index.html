@@ -73,7 +73,7 @@
 </style>
 </head>
 <body>
-  <h1>Pociągi przez Konin <small style="color:var(--slaby);font-weight:400;font-size:.7rem">v6</small></h1>
+  <h1>Pociągi przez Konin <small style="color:var(--slaby);font-weight:400;font-size:.7rem">v7</small></h1>
   <div class="stan" id="stan">wczytuję…</div>
 
   <div class="blad-danych" id="blad" hidden></div>
@@ -174,7 +174,7 @@ function kafel(p, teraz) {
   const el = element("div", `kafel ${klasa}`);
   const gora = element("div", "gora");
   gora.append(element("span", "kropka", dot), element("span", "godz", p.godzina || "--:--"),
-    element("span", "numer", String(p.numer).padStart(4, "0")));
+    element("span", "numer", String(p.numer)));
   el.append(gora, element("div", "wynik", wynik));
   return el;
 }
