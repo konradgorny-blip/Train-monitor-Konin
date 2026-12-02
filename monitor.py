@@ -21,7 +21,7 @@ POCIAGI = ["145", "1612", "3822", "42"]
 
 STREFA = ZoneInfo("Europe/Warsaw")
 # Okno automatycznego sprawdzania (codziennie). Sprawdzenie z aplikacji działa zawsze (--force).
-OKNO_OD, OKNO_DO = dtime(13, 0), dtime(16, 30)
+OKNO_OD, OKNO_DO = dtime(12, 0), dtime(16, 30)
 
 STACJA_KONIN = "5100026"
 GODZINY_LIST = ["06:00", "14:00"]

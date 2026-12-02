@@ -1,15 +1,15 @@
 name: Monitor pociągów
 
 on:
-  # Cron jest w UTC. 11:00–15:55 UTC pokrywa 13:00–16:30 w Warszawie
+  # Cron jest w UTC. 10:00–15:55 UTC pokrywa 12:00–16:30 w Warszawie
   # zarówno zimą (UTC+1), jak i latem (UTC+2). Dokładne okno sprawdza monitor.py.
   schedule:
-    - cron: "*/5 11-15 * * *"
+    - cron: "*/5 10-15 * * *"
   # Uruchomienie z aplikacji („Sprawdź teraz”) lub ręcznie; "wymus" pomija okno czasowe
   workflow_dispatch:
     inputs:
       wymus:
-        description: "Pobierz dane także poza oknem 13:00–16:30"
+        description: "Pobierz dane także poza oknem 12:00–16:30"
         type: boolean
         default: false
   # Zmiana strony – publikacja bez pobierania nowych danych
