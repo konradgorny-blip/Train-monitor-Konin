@@ -41,7 +41,8 @@ jobs:
 
       - name: Pobierz dane z rozklad-pkp.pl
         id: dane
-        shell: powershell
+        # Windows blokuje skrypty .ps1 – zezwalamy tylko na ten jeden krok
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command "& '{0}'"
         run: |
           $env:PYTHONIOENCODING = "utf-8"
           python -m pip install --quiet --user --disable-pip-version-check requests beautifulsoup4
