@@ -1,11 +1,9 @@
 name: Monitor pociągów
 
 on:
-  # Cron jest w UTC. 10:00–15:55 UTC pokrywa 12:00–16:30 w Warszawie
-  # zarówno zimą (UTC+1), jak i latem (UTC+2). Dokładne okno sprawdza monitor.py.
-  schedule:
-    - cron: "*/5 10-15 * * *"
-  # Uruchomienie z aplikacji („Sprawdź teraz”) lub ręcznie; "wymus" pomija okno czasowe
+  # Brak crona GitHuba (nie uruchamiał się niezawodnie). Co 5 minut w 12:00–16:30
+  # sprawdzenie zleca zadanie Windows „Pociagi_Konin_Co5min” na komputerze z runnerem
+  # (wymus=false – okno sprawdza monitor.py). Aplikacja („Sprawdź teraz”) wysyła wymus=true.
   workflow_dispatch:
     inputs:
       wymus:
