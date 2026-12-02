@@ -20,7 +20,7 @@ from bs4 import BeautifulSoup
 POCIAGI = ["145", "1612", "3822", "42"]
 
 STREFA = ZoneInfo("Europe/Warsaw")
-DNI_PRACY = {0, 1, 2, 3}                  # poniedziałek–czwartek
+# Okno automatycznego sprawdzania (codziennie). Sprawdzenie z aplikacji działa zawsze (--force).
 OKNO_OD, OKNO_DO = dtime(13, 0), dtime(16, 30)
 
 STACJA_KONIN = "5100026"
@@ -28,7 +28,7 @@ GODZINY_LIST = ["06:00", "14:00"]
 
 
 def w_oknie(teraz):
-    return teraz.weekday() in DNI_PRACY and OKNO_OD <= teraz.time() <= OKNO_DO
+    return OKNO_OD <= teraz.time() <= OKNO_DO
 
 
 def numer_pasuje(numer, tekst):

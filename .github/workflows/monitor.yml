@@ -4,8 +4,8 @@ on:
   # Cron jest w UTC. 11:00–15:55 UTC pokrywa 13:00–16:30 w Warszawie
   # zarówno zimą (UTC+1), jak i latem (UTC+2). Dokładne okno sprawdza monitor.py.
   schedule:
-    - cron: "*/5 11-15 * * 1-4"
-  # Ręczne uruchomienie; "wymus" pomija sprawdzanie okna czasowego
+    - cron: "*/5 11-15 * * *"
+  # Uruchomienie z aplikacji („Sprawdź teraz”) lub ręcznie; "wymus" pomija okno czasowe
   workflow_dispatch:
     inputs:
       wymus:
