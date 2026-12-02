@@ -62,7 +62,7 @@
 </style>
 </head>
 <body>
-  <h1>Pociągi przez Konin</h1>
+  <h1>Pociągi przez Konin <small style="color:var(--slaby);font-weight:400;font-size:.7rem">v3</small></h1>
   <div class="stan" id="stan">wczytuję…</div>
 
   <div class="karta" id="lista"><div class="pusto">Wczytuję dane…</div></div>
@@ -219,11 +219,15 @@ async function sprawdzTeraz() {
       },
       body: JSON.stringify({ ref: "main", inputs: { wymus: "true" } }),
     });
-    if (odp.status === 401 || odp.status === 403 || odp.status === 404) {
-      info("Token nie działa – sprawdź go w Ustawieniach.", true);
+    if (!odp.ok) {
+      let opis = "";
+      try { opis = (await odp.json()).message || ""; } catch {}
+      const rada = odp.status === 401 ? "token nieprawidłowy lub wygasł"
+        : (odp.status === 403 || odp.status === 404) ? "token bez dostępu do Train-monitor-Konin lub bez uprawnienia Actions: Read and write"
+        : "błąd GitHuba";
+      info(`Błąd ${odp.status}: ${rada}. (${opis})`, true);
       return;
     }
-    if (!odp.ok) { info(`GitHub odpowiedział błędem ${odp.status}.`, true); return; }
 
     // Czekamy, aż na stronie pojawi się status wygenerowany po kliknięciu
     while (Date.now() - start < 5 * 60 * 1000) {
@@ -235,8 +239,8 @@ async function sprawdzTeraz() {
       }
     }
     info("GitHub nie zdążył w 5 min – spróbuj za chwilę.", true);
-  } catch {
-    info("Brak połączenia.", true);
+  } catch (e) {
+    info(`Nie udało się połączyć z GitHubem (${e.message || e}).`, true);
   } finally {
     sprawdzanie = false;
     btn.disabled = false;
@@ -245,7 +249,8 @@ async function sprawdzTeraz() {
 
 document.getElementById("sprawdz").addEventListener("click", sprawdzTeraz);
 document.getElementById("zapisz").addEventListener("click", () => {
-  const t = document.getElementById("token").value.trim();
+  // Usuń spacje i znaki nowej linii, które często wklejają się razem z tokenem
+  const t = document.getElementById("token").value.replace(/\s+/g, "");
   if (!t) return;
   ustawToken(t);
   document.getElementById("token").value = "";
