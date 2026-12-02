@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pociągi przez Konin</title>
+<meta name="theme-color" content="#1565c0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #f4f6f9; --karta: #ffffff; --tekst: #15181d; --slaby: #5c6470;
+    --ramka: #dde2e8; --akcent: #1565c0; --uwaga-bg: #fff4d6; --uwaga: #6b4e00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --karta: #181b21; --tekst: #eef1f5; --slaby: #9aa3ae;
+      --ramka: #2a2f37; --akcent: #64a8ff; --uwaga-bg: #3a3112; --uwaga: #f3d27a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--tekst); }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px 24px;
+    max-width: 560px; margin: 0 auto;
+  }
+  h1 { font-size: 1.25rem; margin: 4px 0 2px; }
+  .stan { color: var(--slaby); font-size: .95rem; }
+  .stan b { color: var(--tekst); font-variant-numeric: tabular-nums; }
+  .uwaga {
+    background: var(--uwaga-bg); color: var(--uwaga); border-radius: 10px;
+    padding: 10px 12px; margin: 12px 0 0; font-size: .92rem; line-height: 1.35;
+  }
+  .uwaga[hidden] { display: none; }
+  .karta {
+    background: var(--karta); border: 1px solid var(--ramka); border-radius: 14px;
+    padding: 8px 12px; margin-top: 14px;
+  }
+  .linia {
+    display: grid; grid-template-columns: 1.6em max-content 1fr; column-gap: .35em;
+    align-items: baseline; padding: 10px 0;
+    font-family: ui-monospace, "Cascadia Mono", "Roboto Mono", "DejaVu Sans Mono", Consolas, monospace;
+    font-size: 15px; line-height: 1.35;
+  }
+  .linia + .linia { border-top: 1px solid var(--ramka); }
+  .kropka { font-family: "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif; }
+  .klucz { white-space: pre; font-variant-numeric: tabular-nums; }
+  .wynik { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .pusto { color: var(--slaby); padding: 14px 0; text-align: center; }
+  .dol { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  button {
+    font: inherit; font-weight: 600; color: #fff; background: var(--akcent);
+    border: 0; border-radius: 10px; padding: 12px 18px; cursor: pointer;
+  }
+  @media (prefers-color-scheme: dark) { button { color: #0f1115; } }
+  button:disabled { opacity: .6; }
+  .info { color: var(--slaby); font-size: .85rem; }
+  .legenda { color: var(--slaby); font-size: .8rem; margin-top: 18px; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <h1>Pociągi przez Konin</h1>
+  <div class="stan" id="stan">wczytuję…</div>
+  <div class="uwaga" id="uwaga" hidden></div>
+
+  <div class="karta" id="lista"><div class="pusto">Wczytuję dane…</div></div>
+
+  <div class="dol">
+    <button id="odswiez" type="button">Odśwież</button>
+    <span class="info" id="info"></span>
+  </div>
+
+  <div class="legenda">
+    Monitor działa pn–czw 13:00–16:30, dane co ok. 5 min (rozklad-pkp.pl).<br>
+    🟢 punktualnie · 🟡 do 5 min · 🟠 do 15 min · 🔴 ponad 15 min · ⚠️ brak danych · ⚪ odjechał
+  </div>
+
+<script>
+const STREFA = "Europe/Warsaw";
+const OKNO_OD = 13 * 60, OKNO_DO = 16 * 60 + 30;
+const DNI_PRACY = [1, 2, 3, 4]; // pn–czw (0 = niedziela)
+
+let status = null;
+
+// Bieżąca data i godzina w Warszawie, niezależnie od strefy telefonu
+function terazWarszawa() {
+  const cz = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone: STREFA, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "short", hourCycle: "h23"
+  }).formatToParts(new Date()).map(p => [p.type, p.value]));
+  const dni = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  return {
+    data: `${cz.year}-${cz.month}-${cz.day}`,
+    min: +cz.hour * 60 + +cz.minute + +cz.second / 60,
+    dzien: dni[cz.weekday],
+  };
+}
+
+function minuty(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function kropka(konin) {
+  if (konin === null || konin === undefined) return "⚠️";
+  if (konin === 0) return "🟢";
+  if (konin <= 5) return "🟡";
+  if (konin <= 15) return "🟠";
+  return "🔴";
+}
+
+// Odjechał = teraz > rozkładowy odjazd z Konina + prognozowane opóźnienie
+function odjechal(p, dataStatusu, teraz) {
+  if (p.akt === null || !p.godzina) return false;
+  if (dataStatusu < teraz.data) return true;
+  if (dataStatusu > teraz.data) return false;
+  return teraz.min > minuty(p.godzina) + (p.konin || 0);
+}
+
+function linia(p, teraz) {
+  const godz = p.godzina || "--:--";
+  const klucz = `${godz}___${String(p.numer).padStart(4, "0")}:`;
+  let dot, wynik;
+  if (odjechal(p, status.data, teraz)) {
+    dot = "⚪"; wynik = "odjechał";
+  } else if (p.akt === null) {
+    dot = "⚠️"; wynik = "brak danych";
+  } else if (p.akt === 0) {
+    dot = kropka(p.konin); wynik = "punktualnie ✓";
+  } else {
+    dot = kropka(p.konin);
+    const k = p.konin === 0 ? "punktualnie" : `+${p.konin}`;
+    wynik = `+${p.akt} ${p.stacja || "?"} → Konin ${k}`;
+  }
+  const el = document.createElement("div");
+  el.className = "linia";
+  for (const [kl, t] of [["kropka", dot], ["klucz", klucz], ["wynik", " " + wynik]]) {
+    const s = document.createElement("span");
+    s.className = kl; s.textContent = t;
+    el.appendChild(s);
+  }
+  return el;
+}
+
+function rysuj() {
+  const teraz = terazWarszawa();
+  const lista = document.getElementById("lista");
+  const stan = document.getElementById("stan");
+  const uwaga = document.getElementById("uwaga");
+  const wOknie = DNI_PRACY.includes(teraz.dzien) && teraz.min >= OKNO_OD && teraz.min <= OKNO_DO;
+
+  const komunikaty = [];
+  if (!wOknie) {
+    komunikaty.push("Monitor teraz nie działa (pn–czw 13:00–16:30). Pokazuję ostatni zapisany stan.");
+  }
+
+  if (!status) {
+    stan.textContent = "brak danych";
+    lista.innerHTML = '<div class="pusto">Nie udało się wczytać danych.</div>';
+  } else {
+    const godz = status.wygenerowano.slice(11, 16);
+    const [r, m, d] = status.data.split("-");
+    const dzis = status.data === teraz.data;
+    stan.innerHTML = "stan na <b></b>";
+    stan.querySelector("b").textContent = dzis ? godz : `${godz} (${d}.${m}.${r})`;
+
+    const wiek = dzis ? teraz.min - minuty(godz) : Infinity;
+    if (wOknie && wiek > 15) {
+      komunikaty.push("Dane są starsze niż 15 minut – harmonogram GitHuba mógł się spóźnić.");
+    }
+
+    lista.replaceChildren(...status.pociagi.map(p => linia(p, teraz)));
+  }
+
+  uwaga.hidden = komunikaty.length === 0;
+  uwaga.textContent = komunikaty.join(" ");
+}
+
+async function wczytaj() {
+  const btn = document.getElementById("odswiez");
+  const info = document.getElementById("info");
+  btn.disabled = true;
+  try {
+    const odp = await fetch(`status.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!odp.ok) throw new Error(odp.status);
+    status = await odp.json();
+    info.textContent = "sprawdzono " + new Date().toLocaleTimeString("pl-PL", { timeZone: STREFA, hour: "2-digit", minute: "2-digit" });
+  } catch (e) {
+    info.textContent = "brak połączenia";
+  } finally {
+    btn.disabled = false;
+    rysuj();
+  }
+}
+
+document.getElementById("odswiez").addEventListener("click", wczytaj);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) wczytaj(); });
+setInterval(wczytaj, 60 * 1000);
+wczytaj();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
+</script>
+</body>
+</html>

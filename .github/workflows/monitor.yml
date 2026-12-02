@@ -1,0 +1,71 @@
+name: Monitor pociągów
+
+on:
+  # Cron jest w UTC. 11:00–15:55 UTC pokrywa 13:00–16:30 w Warszawie
+  # zarówno zimą (UTC+1), jak i latem (UTC+2). Dokładne okno sprawdza monitor.py.
+  schedule:
+    - cron: "*/5 11-15 * * 1-4"
+  # Ręczne uruchomienie; "wymus" pomija sprawdzanie okna czasowego
+  workflow_dispatch:
+    inputs:
+      wymus:
+        description: "Pobierz dane także poza oknem 13:00–16:30"
+        type: boolean
+        default: false
+  # Zmiana strony – publikacja bez pobierania nowych danych
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pobierz dane z rozklad-pkp.pl
+        id: dane
+        if: github.event_name != 'push'
+        run: |
+          pip install --quiet requests beautifulsoup4
+          FORCE=""
+          if [ "${{ inputs.wymus }}" = "true" ]; then FORCE="--force"; fi
+          set +e
+          python monitor.py site/status.json $FORCE
+          KOD=$?
+          set -e
+          if [ $KOD -eq 3 ]; then echo "publikuj=nie" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ $KOD -ne 0 ]; then exit $KOD; fi
+          echo "publikuj=tak" >> "$GITHUB_OUTPUT"
+
+      - name: Zachowaj ostatni status (przy zmianie strony)
+        if: github.event_name == 'push'
+        run: |
+          curl -sfL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/status.json?t=$(date +%s)" \
+            -o site/status.json || echo "Brak wcześniejszego status.json"
+
+      - name: Przygotuj stronę
+        if: github.event_name == 'push' || steps.dane.outputs.publikuj == 'tak'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Opublikuj na GitHub Pages
+        id: deploy
+        if: github.event_name == 'push' || steps.dane.outputs.publikuj == 'tak'
+        uses: actions/deploy-pages@v4
