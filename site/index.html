@@ -25,6 +25,11 @@
   h1 { font-size: 1.25rem; margin: 4px 0 2px; }
   .stan { color: var(--slaby); font-size: .95rem; }
   .stan b { color: var(--tekst); font-variant-numeric: tabular-nums; }
+  .blad-danych {
+    background: #3a1a1a; color: var(--blad); border-radius: 10px;
+    padding: 10px 12px; margin-top: 12px; font-size: .92rem; line-height: 1.35;
+  }
+  .blad-danych[hidden] { display: none; }
   .karta {
     background: var(--karta); border: 1px solid var(--ramka); border-radius: 14px;
     padding: 8px 12px; margin-top: 14px;
@@ -62,8 +67,10 @@
 </style>
 </head>
 <body>
-  <h1>Pociągi przez Konin <small style="color:var(--slaby);font-weight:400;font-size:.7rem">v3</small></h1>
+  <h1>Pociągi przez Konin <small style="color:var(--slaby);font-weight:400;font-size:.7rem">v4</small></h1>
   <div class="stan" id="stan">wczytuję…</div>
+
+  <div class="blad-danych" id="blad" hidden></div>
 
   <div class="karta" id="lista"><div class="pusto">Wczytuję dane…</div></div>
 
@@ -162,6 +169,9 @@ function rysuj() {
   const teraz = terazWarszawa();
   const lista = document.getElementById("lista");
   const stan = document.getElementById("stan");
+  const blad = document.getElementById("blad");
+  blad.hidden = !(status && status.blad);
+  if (status && status.blad) blad.textContent = `${status.blad} – spróbuj „Sprawdź teraz” za kilka minut.`;
   if (!status) {
     stan.textContent = "brak danych";
     lista.innerHTML = '<div class="pusto">Brak danych – kliknij „Sprawdź teraz”.</div>';
@@ -230,7 +240,7 @@ async function sprawdzTeraz() {
     }
 
     // Czekamy, aż na stronie pojawi się status wygenerowany po kliknięciu
-    while (Date.now() - start < 5 * 60 * 1000) {
+    while (Date.now() - start < 7 * 60 * 1000) {
       info(`sprawdzam… ${Math.round((Date.now() - start) / 1000)} s`);
       await czekaj(8000);
       if (await wczytajStatus() && Date.parse(status.wygenerowano) > start - 20000) {
@@ -238,7 +248,7 @@ async function sprawdzTeraz() {
         return;
       }
     }
-    info("GitHub nie zdążył w 5 min – spróbuj za chwilę.", true);
+    info("GitHub nie zdążył w 7 min – spróbuj za chwilę.", true);
   } catch (e) {
     info(`Nie udało się połączyć z GitHubem (${e.message || e}).`, true);
   } finally {

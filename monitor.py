@@ -36,20 +36,41 @@ def numer_pasuje(numer, tekst):
     return re.search(rf"(?<!\d){numer}(?!\d)", tekst) is not None
 
 
+# Ponawianie: rozklad-pkp.pl bywa niedostępny z serwerów GitHuba (zrywa połączenie).
+PRZERWY_PONOWIEN = [5, 10, 20]            # sekundy między kolejnymi próbami
+TIMEOUT = (10, 25)                        # (połączenie, odczyt) w sekundach
+
+
+def pobierz(s, url, opis):
+    """GET z ponawianiem. Zwraca odpowiedź albo None po wyczerpaniu prób."""
+    for proba in range(len(PRZERWY_PONOWIEN) + 1):
+        try:
+            r = s.get(url, timeout=TIMEOUT)
+            r.raise_for_status()
+            if proba:
+                print(f"{opis}: udało się za {proba + 1}. razem")
+            return r
+        except Exception as e:
+            print(f"{opis}: próba {proba + 1} nieudana: {type(e).__name__}")
+            if proba < len(PRZERWY_PONOWIEN):
+                time.sleep(PRZERWY_PONOWIEN[proba])
+    return None
+
+
 def pobierz_linki(s, dzisiaj):
+    """Zwraca (linki, czy_jakakolwiek_lista_pobrana)."""
     linki = {}
+    pobrano = False
     for godzina in GODZINY_LIST:
         url_lista = (
             "https://rozklad-pkp.pl/pl/sq"
             f"?input={STACJA_KONIN}&boardType=dep&date={dzisiaj}"
             f"&time={godzina}&maxJourneys=50&start=yes"
         )
-        try:
-            r = s.get(url_lista, timeout=20)
-            r.raise_for_status()
-        except Exception as e:
-            print(f"Błąd listy {godzina}: {e}")
+        r = pobierz(s, url_lista, f"Lista od {godzina}")
+        if r is None:
             continue
+        pobrano = True
 
         soup = BeautifulSoup(r.text, "html.parser")
         for a in soup.find_all("a", href=True):
@@ -61,16 +82,13 @@ def pobierz_linki(s, dzisiaj):
                     href = a["href"]
                     linki[numer] = href if href.startswith("http") else "https://rozklad-pkp.pl" + href
         time.sleep(1)
-    return linki
+    return linki, pobrano
 
 
 def odczytaj_przebieg(s, numer, link):
     """Zwraca (akt, konin, stacja, godzina_konin). akt=None oznacza brak danych."""
-    try:
-        r = s.get(link, timeout=20)
-        r.raise_for_status()
-    except Exception as e:
-        print(f"Błąd przebiegu {numer}: {e}")
+    r = pobierz(s, link, f"Przebieg {numer}")
+    if r is None:
         return None, None, None, None
 
     soup = BeautifulSoup(r.text, "html.parser")
@@ -152,7 +170,7 @@ def main():
         "Accept-Language": "pl-PL,pl;q=0.9",
     })
 
-    linki = pobierz_linki(s, teraz.strftime("%d.%m.%y"))
+    linki, pobrano = pobierz_linki(s, teraz.strftime("%d.%m.%y"))
 
     pociagi = []
     for numer in POCIAGI:
@@ -171,6 +189,8 @@ def main():
         "data": teraz.strftime("%Y-%m-%d"),
         "pociagi": pociagi,
     }
+    if not pobrano:
+        status["blad"] = "rozklad-pkp.pl nie odpowiedział serwerowi GitHuba"
     with open(wyjscie, "w", encoding="utf-8") as f:
         json.dump(status, f, ensure_ascii=False, indent=2)
     print(json.dumps(status, ensure_ascii=False, indent=2))
