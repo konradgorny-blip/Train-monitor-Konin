@@ -83,10 +83,21 @@ jobs:
           curl -sfL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/status.json?t=$(date +%s)" \
             -o site/status.json || echo "Brak wcześniejszego status.json"
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: site
 
+      # GitHub czasem chwilowo nie widzi świeżo wgranej paczki strony
+      # („No artifacts named github-pages”) – wtedy druga próba po chwili.
       - name: Opublikuj na GitHub Pages
         id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      - name: Odczekaj przed ponowną próbą
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 20
+
+      - name: Opublikuj na GitHub Pages (ponowna próba)
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
