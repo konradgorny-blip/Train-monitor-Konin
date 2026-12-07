@@ -8,9 +8,10 @@ Strona: https://konradgorny-blip.github.io/Train-monitor-Konin/
 - Przycisk „Sprawdź teraz” w aplikacji uruchamia `.github/workflows/monitor.yml` przez API GitHuba
   (token fine-grained z uprawnieniem Actions: Read and write tylko do tego repozytorium,
   zapisany wyłącznie w telefonie). Nowy wynik pojawia się po ok. minucie.
-- Co 5 minut w 12:00–16:30 workflow zleca zadanie Windows `Pociagi_Konin_Co5min` na komputerze
+- Co 5 minut w 12:00–19:00 workflow zleca zadanie Windows `Pociagi_Konin_Co5min` na komputerze
   z runnerem (cron GitHuba nie uruchamiał się niezawodnie). `monitor.py` sprawdza godzinę
-  w Europe/Warsaw i bez `--force` pobiera dane tylko w oknie 12:00–16:30.
+  w Europe/Warsaw i bez `--force` pobiera dane tylko w oknie pracy bieżącego rozkładu
+  (do 12.12.2026: 12:00–16:30, od 13.12.2026: 14:00–19:00).
 - rozklad-pkp.pl blokuje serwery GitHuba, więc dane pobiera komputer użytkownika
   (self-hosted runner, etykiety `self-hosted, Windows`); GitHub tylko publikuje wynik.
 - `monitor.py` czyta listę odjazdów z Konina na rozklad-pkp.pl, przebiegi pociągów
@@ -18,4 +19,11 @@ Strona: https://konradgorny-blip.github.io/Train-monitor-Konin/
 - Strona odczytuje `status.json` co minutę i sama wylicza, czy pociąg już odjechał.
 
 ## Zmiana numerów pociągów
-Edytuj listę `POCIAGI` na początku `monitor.py` (kolejność = kolejność przyjazdów do Konina).
+Na początku `monitor.py` jest lista `ROZKLADY`: każdy wpis ma datę „od”, numery pociągów
+(w kolejności odjazdu z Konina), godziny pobierania tablicy odjazdów i okno pracy.
+Obowiązuje ostatni wpis, którego data „od” już minęła. Przy nowym rozkładzie PKP dopisz wpis.
+Test innego dnia: `python monitor.py test.json --force --data 14.12.2026`.
+
+Kafel: odjazd z Konina → przyjazd do Poznania Głównego (rozkładowo), przewoźnik, numer;
+pod spodem kropka i wynik. Stacje dopasowywane dokładnie („Konin” ≠ „Konin Zachód”,
+„Poznań Główny” ≠ „Poznań Wschód”/„Garbary”).

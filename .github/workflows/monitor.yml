@@ -1,13 +1,14 @@
 name: Monitor pociągów
 
 on:
-  # Brak crona GitHuba (nie uruchamiał się niezawodnie). Co 5 minut w 12:00–16:30
+  # Brak crona GitHuba (nie uruchamiał się niezawodnie). Co 5 minut w 12:00–19:00
   # sprawdzenie zleca zadanie Windows „Pociagi_Konin_Co5min” na komputerze z runnerem
-  # (wymus=false – okno sprawdza monitor.py). Aplikacja („Sprawdź teraz”) wysyła wymus=true.
+  # (wymus=false – właściwe okno pracy, zależne od rozkładu, sprawdza monitor.py).
+  # Aplikacja („Sprawdź teraz”) wysyła wymus=true.
   workflow_dispatch:
     inputs:
       wymus:
-        description: "Pobierz dane także poza oknem 12:00–16:30"
+        description: "Pobierz dane także poza oknem pracy"
         type: boolean
         default: false
   # Zmiana strony – publikacja bez pobierania nowych danych

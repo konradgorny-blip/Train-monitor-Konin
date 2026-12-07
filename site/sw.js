@@ -1,5 +1,5 @@
 // Service worker: najpierw sieć, a gdy jej nie ma – ostatnia zapisana wersja.
-const CACHE = "pociagi-konin-v7";
+const CACHE = "pociagi-konin-v8";
 const PLIKI = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png",
   "icon-maskable-512.png", "apple-touch-icon.png"];
 
