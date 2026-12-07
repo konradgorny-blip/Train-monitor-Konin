@@ -55,10 +55,10 @@
   }
   .numer { font-size: 18px; font-weight: 700; color: var(--op-numer, var(--slaby)); text-align: right; }
   /* Kolory przewoźników wg logotypów: PKP Intercity – pomarańcz #f1652a i granat #002b5b,
-     Koleje Wielkopolskie – niebieski #0071b2 / #009fe8 */
+     Koleje Wielkopolskie – czerwień #c6000b z niebieskim #009fe8 */
   .op-IC  { --op-tlo: #f1652a; --op-numer: #f58a5c; }
   .op-EIC { --op-tlo: #002b5b; --op-ramka: #f1652a; --op-numer: #8fb3e3; }
-  .op-KW  { --op-tlo: #0071b2; --op-numer: #3db8f0; }
+  .op-KW  { --op-tlo: #c6000b; --op-ramka: #009fe8; --op-numer: #3db8f0; }
   /* 2. linia: kropka + wynik */
   .dolna { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
   .kropka { font-family: "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif; font-size: 20px; line-height: 1; }
@@ -86,7 +86,7 @@
 </style>
 </head>
 <body>
-  <h1>Pociągi przez Konin <small style="color:var(--slaby);font-weight:400;font-size:.7rem">v9</small></h1>
+  <h1>Pociągi przez Konin <small style="color:var(--slaby);font-weight:400;font-size:.7rem">v10</small></h1>
   <div class="stan" id="stan">wczytuję…</div>
 
   <div class="blad-danych" id="blad" hidden></div>
