@@ -46,10 +46,9 @@ ROZKLADY = [
 STACJA_KONIN_NAZWA = "konin"            # dokładnie „Konin”, nie „Konin Zachód”
 STACJA_POZNAN_NAZWA = "poznań główny"   # dokładnie „Poznań Główny”, nie „Poznań Wschód”/„Garbary”
 
-# Pociągów, które odjechały z Konina ponad tyle minut temu, już nie odpytujemy (oszczędza zapytania)
-POMIJAJ_PO_ODJEZDZIE_MIN = 120
-# Drugi odczyt „punktualnego” przebiegu tylko dla pociągów odjeżdżających w tym horyzoncie
-HORYZONT_DRUGIEGO_ODCZYTU_MIN = 180
+# Drugi odczyt „punktualnego” przebiegu tylko dla pociągów odjeżdżających z Konina
+# od 120 min temu do 180 min naprzód (oszczędza zapytania do rozklad-pkp.pl)
+DRUGI_ODCZYT_OD_MIN, DRUGI_ODCZYT_DO_MIN = -120, 180
 
 
 def rozklad_na(dzien):
@@ -236,14 +235,7 @@ def main():
         wpis.update(kategoria=info["kategoria"], godzina=info["odjazd"])
 
         do_odjazdu = minuty_do_odjazdu(info["odjazd"])
-        if do_odjazdu is not None and do_odjazdu < -POMIJAJ_PO_ODJEZDZIE_MIN:
-            # Odjechał dawno – nie odpytujemy (strona pokaże „odjechał”)
-            wpis.update(akt=0, konin=0, pominiety=True)
-            print(f"{numer}: odjechał ponad {POMIJAJ_PO_ODJEZDZIE_MIN} min temu – pomijam")
-            pociagi.append(wpis)
-            continue
-
-        drugi = do_odjazdu is None or do_odjazdu <= HORYZONT_DRUGIEGO_ODCZYTU_MIN
+        drugi = do_odjazdu is None or DRUGI_ODCZYT_OD_MIN <= do_odjazdu <= DRUGI_ODCZYT_DO_MIN
         p = pobierz_opoznienie(s, numer, info["link"], drugi)
         wpis.update(akt=p["akt"], konin=p["konin"], stacja=p["stacja"], poznan=p["poznan"],
                     godzina=p["godzina"] or info["odjazd"])
