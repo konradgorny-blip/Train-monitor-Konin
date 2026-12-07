@@ -43,14 +43,22 @@
   .kafel.odjechal { --kolor: #3a3f48; opacity: .55; }
   /* 1. linia: CZASY | PRZEWOŹNIK | NUMER – stałe szerokości kolumn, więc kolumny są równo we wszystkich kaflach */
   .gora {
-    display: grid; grid-template-columns: 1fr 4ch 6ch; align-items: baseline; column-gap: 12px;
+    display: grid; grid-template-columns: 1fr 5.5ch 6ch; align-items: center; column-gap: 10px;
     font-family: ui-monospace, "Cascadia Mono", "Roboto Mono", "DejaVu Sans Mono", Consolas, monospace;
     font-variant-numeric: tabular-nums;
   }
   .godz { font-size: 22px; font-weight: 700; white-space: nowrap; }
   .godz .strzalka { color: var(--slaby); font-weight: 400; }
-  .przewoznik { font-size: 18px; font-weight: 700; color: var(--slaby); }
-  .numer { font-size: 18px; font-weight: 600; color: var(--slaby); text-align: right; }
+  .przewoznik {
+    font-size: 15px; font-weight: 700; text-align: center; border-radius: 6px; padding: 3px 0;
+    color: #fff; background: var(--op-tlo, transparent); border: 1px solid var(--op-ramka, transparent);
+  }
+  .numer { font-size: 18px; font-weight: 700; color: var(--op-numer, var(--slaby)); text-align: right; }
+  /* Kolory przewoźników wg logotypów: PKP Intercity – pomarańcz #f1652a i granat #002b5b,
+     Koleje Wielkopolskie – niebieski #0071b2 / #009fe8 */
+  .op-IC  { --op-tlo: #f1652a; --op-numer: #f58a5c; }
+  .op-EIC { --op-tlo: #002b5b; --op-ramka: #f1652a; --op-numer: #8fb3e3; }
+  .op-KW  { --op-tlo: #0071b2; --op-numer: #3db8f0; }
   /* 2. linia: kropka + wynik */
   .dolna { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
   .kropka { font-family: "Noto Color Emoji", "Segoe UI Emoji", "Apple Color Emoji", sans-serif; font-size: 20px; line-height: 1; }
@@ -78,7 +86,7 @@
 </style>
 </head>
 <body>
-  <h1>Pociągi przez Konin <small style="color:var(--slaby);font-weight:400;font-size:.7rem">v8</small></h1>
+  <h1>Pociągi przez Konin <small style="color:var(--slaby);font-weight:400;font-size:.7rem">v9</small></h1>
   <div class="stan" id="stan">wczytuję…</div>
 
   <div class="blad-danych" id="blad" hidden></div>
@@ -178,7 +186,7 @@ function kafel(p, teraz) {
     }
   }
   const el = element("div", `kafel ${klasa}`);
-  const gora = element("div", "gora");
+  const gora = element("div", `gora op-${p.kategoria || "brak"}`);
   const godz = element("span", "godz");
   godz.append(p.godzina || "--:--", element("span", "strzalka", " → "), p.poznan || "--:--");
   gora.append(godz, element("span", "przewoznik", p.kategoria || ""),
