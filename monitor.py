@@ -142,9 +142,6 @@ def odczytaj_przebieg(s, numer, link):
     soup = BeautifulSoup(r.text, "html.parser")
     caly_tekst = soup.get_text()
     akt = stacja = konin = None
-    # Stacje już minięte nie mają "ok. +X min." – prognoza zaczyna się od następnej stacji.
-    # Bieżące miejsce = ostatnia stacja przed pierwszym wierszem z opóźnieniem.
-    ostatnia_minieta = None
 
     for tr in soup.find_all("tr"):
         tekst = tr.get_text(" ", strip=True)
@@ -170,15 +167,13 @@ def odczytaj_przebieg(s, numer, link):
         if m_opozn:
             minuty = int(m_opozn.group(1))
             if akt is None:
-                # gdy opóźniona jest już stacja początkowa (pociąg nie ruszył) – ta stacja
-                akt, stacja = minuty, ostatnia_minieta or nazwa
+                # Bieżące = pierwszy wiersz z opóźnieniem, czyli najbliższa stacja przed pociągiem
+                # (stacje już minięte nie mają "ok. +X min.")
+                akt, stacja = minuty, nazwa
             if to_konin:
                 konin = minuty
-        else:
-            if akt is None and nazwa:
-                ostatnia_minieta = nazwa
-            if to_konin and godziny:
-                konin = 0
+        elif to_konin and godziny:
+            konin = 0
 
     if akt is None:
         # Brak "ok. +X min." w całym przebiegu = punktualnie (o ile to ten pociąg)
