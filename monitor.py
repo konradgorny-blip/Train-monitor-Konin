@@ -112,12 +112,18 @@ def pobierz_linki(s, dzien_txt, rozklad):
                     continue
                 m_kat = re.match(r"([A-ZĄĆĘŁŃÓŚŹŻ]{1,5})\s+\d", tekst_a)
                 tr = a.find_parent("tr")
-                m_godz = re.search(r"\b(\d{1,2}:\d{2})\b", tr.get_text(" ", strip=True)) if tr else None
+                tekst_tr = tr.get_text(" ", strip=True) if tr else ""
+                m_godz = re.search(r"\b(\d{1,2}:\d{2})\b", tekst_tr)
+                # Prognoza odjazdu z Konina z tablicy: "16:42 ok. +20 min. ok. +20 min. EIC 42 ..."
+                # (szukamy tylko przed nazwą pociągu, żeby nie złapać nic z dalszej części wiersza)
+                przed = tekst_tr.split(tekst_a.split(" ZOBACZ")[0])[0]
+                m_tab = re.search(r"ok\.\s*\+\s*(\d+)\s*min", przed, re.I)
                 href = a["href"]
                 znalezione[numer] = {
                     "link": href if href.startswith("http") else "https://rozklad-pkp.pl" + href,
                     "kategoria": m_kat.group(1) if m_kat else None,
                     "odjazd": norm_godz(m_godz.group(1)) if m_godz else None,
+                    "tablica": int(m_tab.group(1)) if m_tab else None,
                 }
         time.sleep(1)
     return znalezione, pobrano
@@ -239,6 +245,14 @@ def main():
         p = pobierz_opoznienie(s, numer, info["link"], drugi)
         wpis.update(akt=p["akt"], konin=p["konin"], stacja=p["stacja"], poznan=p["poznan"],
                     godzina=p["godzina"] or info["odjazd"])
+        # Strona przebiegu bywa bez danych o opóźnieniu, a tablica odjazdów z Konina je ma.
+        # Prognoza z tablicy to wprost opóźnienie odjazdu z Konina – ma pierwszeństwo.
+        tab = info.get("tablica")
+        if tab:
+            wpis["konin"] = tab
+            if not wpis["akt"]:
+                wpis.update(akt=tab, stacja=None)   # aktualnej stacji nie znamy
+            print(f"{numer}: tablica w Koninie: +{tab} min")
         print(f"{numer} {wpis['kategoria']}: {wpis['godzina']}→{wpis['poznan']} "
               f"akt={wpis['akt']} stacja={wpis['stacja']} konin={wpis['konin']}")
         pociagi.append(wpis)
