@@ -119,6 +119,8 @@ def pobierz_linki(s, dzien_txt, rozklad):
                 przed = tekst_tr.split(tekst_a.split(" ZOBACZ")[0])[0]
                 m_tab = re.search(r"ok\.\s*\+\s*(\d+)\s*min", przed, re.I)
                 href = a["href"]
+                # Bez daty strona przebiegu nie ma danych bieżących (opóźnień) – dopisujemy ją
+                href = href.rstrip("&") + f"&date={dzien_txt}"
                 znalezione[numer] = {
                     "link": href if href.startswith("http") else "https://rozklad-pkp.pl" + href,
                     "kategoria": m_kat.group(1) if m_kat else None,
@@ -140,6 +142,9 @@ def odczytaj_przebieg(s, numer, link):
     soup = BeautifulSoup(r.text, "html.parser")
     caly_tekst = soup.get_text()
     akt = stacja = konin = None
+    # Stacje już minięte nie mają "ok. +X min." – prognoza zaczyna się od następnej stacji.
+    # Bieżące miejsce = ostatnia stacja przed pierwszym wierszem z opóźnieniem.
+    ostatnia_minieta = None
 
     for tr in soup.find_all("tr"):
         tekst = tr.get_text(" ", strip=True)
@@ -165,11 +170,15 @@ def odczytaj_przebieg(s, numer, link):
         if m_opozn:
             minuty = int(m_opozn.group(1))
             if akt is None:
-                akt, stacja = minuty, nazwa
+                # gdy opóźniona jest już stacja początkowa (pociąg nie ruszył) – ta stacja
+                akt, stacja = minuty, ostatnia_minieta or nazwa
             if to_konin:
                 konin = minuty
-        elif to_konin and godziny:
-            konin = 0
+        else:
+            if akt is None and nazwa:
+                ostatnia_minieta = nazwa
+            if to_konin and godziny:
+                konin = 0
 
     if akt is None:
         # Brak "ok. +X min." w całym przebiegu = punktualnie (o ile to ten pociąg)
