@@ -1,0 +1,114 @@
+{
+  "wygenerowano": "2026-12-23T16:15:52+01:00",
+  "data": "2026-12-23",
+  "pociagi": [
+    {
+      "numer": "38122",
+      "kategoria": "IC",
+      "godzina": "14:17",
+      "poznan": "15:18",
+      "akt": 0,
+      "konin": 0,
+      "stacja": null
+    },
+    {
+      "numer": "79397",
+      "kategoria": "KW",
+      "godzina": "14:24",
+      "poznan": "15:55",
+      "akt": 5,
+      "konin": 5,
+      "stacja": null
+    },
+    {
+      "numer": "44",
+      "kategoria": "EIC",
+      "godzina": "14:42",
+      "poznan": "15:26",
+      "akt": 0,
+      "konin": 0,
+      "stacja": null
+    },
+    {
+      "numer": "145",
+      "kategoria": "IC",
+      "godzina": "15:18",
+      "poznan": "16:26",
+      "akt": 5,
+      "konin": 5,
+      "stacja": null
+    },
+    {
+      "numer": "17307",
+      "kategoria": "KW",
+      "godzina": "15:21",
+      "poznan": "17:01",
+      "akt": 5,
+      "konin": 5,
+      "stacja": null
+    },
+    {
+      "numer": "42",
+      "kategoria": "EIC",
+      "godzina": "16:42",
+      "poznan": "17:26",
+      "akt": 0,
+      "konin": 0,
+      "stacja": null
+    },
+    {
+      "numer": "79381",
+      "kategoria": "KW",
+      "godzina": "16:45",
+      "poznan": "18:12",
+      "akt": 0,
+      "konin": 0,
+      "stacja": null
+    },
+    {
+      "numer": "28104",
+      "kategoria": "IC",
+      "godzina": "17:18",
+      "poznan": "18:26",
+      "akt": 10,
+      "konin": 10,
+      "stacja": "Sochaczew"
+    },
+    {
+      "numer": "79383",
+      "kategoria": "KW",
+      "godzina": "17:22",
+      "poznan": "19:00",
+      "akt": 0,
+      "konin": 0,
+      "stacja": null
+    },
+    {
+      "numer": "17309",
+      "kategoria": "KW",
+      "godzina": "18:04",
+      "poznan": "19:45",
+      "akt": 0,
+      "konin": 0,
+      "stacja": null
+    },
+    {
+      "numer": "38124",
+      "kategoria": "IC",
+      "godzina": "18:17",
+      "poznan": "19:18",
+      "akt": 0,
+      "konin": 0,
+      "stacja": null
+    },
+    {
+      "numer": "40",
+      "kategoria": "EIC",
+      "godzina": "18:42",
+      "poznan": "19:26",
+      "akt": 0,
+      "konin": 0,
+      "stacja": null
+    }
+  ]
+}
