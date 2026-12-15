@@ -1,16 +1,19 @@
 name: Monitor pociągów
 
 on:
-  # Brak crona GitHuba (nie uruchamiał się niezawodnie). Co 5 minut w 12:00–19:00
-  # sprawdzenie zleca zadanie Windows „Pociagi_Konin_Co5min” na komputerze z runnerem
-  # (wymus=false – właściwe okno pracy, zależne od rozkładu, sprawdza monitor.py).
-  # Aplikacja („Sprawdź teraz”) wysyła wymus=true.
+  # „Sprawdź teraz” w aplikacji (token tylko w telefonie): dane pobiera runner na komputerze.
   workflow_dispatch:
     inputs:
       wymus:
         description: "Pobierz dane także poza oknem pracy"
         type: boolean
         default: false
+  # Automat: pętla na komputerze co 5 minut sama pobiera dane i wypycha status.json
+  # na gałąź „dane” (logowaniem GitHub Desktop, bez tokenu). Workflow „Dane z komputera”
+  # odbiera to wypchnięcie, a ten workflow publikuje stronę w kontekście gałęzi main.
+  workflow_run:
+    workflows: ["Dane z komputera"]
+    types: [completed]
   # Zmiana strony – publikacja bez pobierania nowych danych
   push:
     branches: [main]
@@ -20,8 +23,7 @@ permissions:
   pages: write
   id-token: write
 
-# Najwyżej jedno uruchomienie w toku i jedno oczekujące (gdy komputer jest wyłączony,
-# nie zbiera się kolejka starych sprawdzeń)
+# Najwyżej jedno uruchomienie w toku i jedno oczekujące
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -30,7 +32,7 @@ jobs:
   # rozklad-pkp.pl blokuje serwery GitHuba, więc dane pobiera komputer w domu/biurze
   # (self-hosted runner). Działa tylko, gdy komputer jest włączony.
   pobierz:
-    if: github.event_name != 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: [self-hosted, Windows]
     timeout-minutes: 10
     outputs:
@@ -63,26 +65,41 @@ jobs:
 
   publikuj:
     needs: pobierz
-    if: always() && (github.event_name == 'push' || needs.pobierz.outputs.publikuj == 'tak')
+    if: >-
+      always() && (
+        github.event_name == 'push' ||
+        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+        needs.pobierz.outputs.publikuj == 'tak'
+      )
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
-      - name: Nowy status z komputera
-        if: github.event_name != 'push'
+      - name: Nowy status z „Sprawdź teraz”
+        if: github.event_name == 'workflow_dispatch'
         uses: actions/download-artifact@v4
         with:
           name: status
           path: site
 
-      - name: Zachowaj ostatni status (przy zmianie strony)
-        if: github.event_name == 'push'
+      # Automat i zmiana strony: nowszy z dwóch – gałąź „dane” (automat z komputera)
+      # albo status już opublikowany (np. z „Sprawdź teraz”)
+      - name: Najnowszy status (gałąź dane / opublikowany)
+        if: github.event_name != 'workflow_dispatch'
         run: |
+          git fetch --depth=1 origin dane && git show FETCH_HEAD:status.json > /tmp/dane.json || echo "Brak gałęzi dane"
           curl -sfL "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/status.json?t=$(date +%s)" \
-            -o site/status.json || echo "Brak wcześniejszego status.json"
+            -o /tmp/live.json || echo "Brak opublikowanego status.json"
+          czas() { [ -s "$1" ] && date -d "$(jq -r .wygenerowano "$1")" +%s 2>/dev/null || echo 0; }
+          d=$(czas /tmp/dane.json); l=$(czas /tmp/live.json)
+          echo "dane: $d, opublikowany: $l"
+          if [ "$d" -ge "$l" ] && [ "$d" -gt 0 ]; then cp /tmp/dane.json site/status.json
+          elif [ "$l" -gt 0 ]; then cp /tmp/live.json site/status.json; fi
 
       - uses: actions/upload-pages-artifact@v4
         with:

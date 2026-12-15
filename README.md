@@ -8,8 +8,11 @@ Strona: https://konradgorny-blip.github.io/Train-monitor-Konin/
 - Przycisk „Sprawdź teraz” w aplikacji uruchamia `.github/workflows/monitor.yml` przez API GitHuba
   (token fine-grained z uprawnieniem Actions: Read and write tylko do tego repozytorium,
   zapisany wyłącznie w telefonie). Nowy wynik pojawia się po ok. minucie.
-- Co 5 minut w 12:00–19:00 workflow zleca zadanie Windows `Pociagi_Konin_Co5min` na komputerze
-  z runnerem (cron GitHuba nie uruchamiał się niezawodnie). `monitor.py` sprawdza godzinę
+- Automat (bez tokenu): na komputerze działa pętla w tle (`sprawdz_pociagi.ps1 -Petla`,
+  Autostart), która co 5 minut w 12:00–19:00 uruchamia `monitor.py` i wypycha `status.json`
+  na gałąź `dane` (logowaniem GitHub Desktop). Workflow `dane.yml` odbiera wypchnięcie,
+  a `monitor.yml` (workflow_run) publikuje stronę. Cron GitHuba nie uruchamiał się
+  niezawodnie, a token w komputerze trzeba by wymieniać razem z telefonem. `monitor.py` sprawdza godzinę
   w Europe/Warsaw i bez `--force` pobiera dane tylko w oknie pracy bieżącego rozkładu
   (do 12.12.2026: 12:00–16:30, od 13.12.2026: 14:00–19:00).
 - rozklad-pkp.pl blokuje serwery GitHuba, więc dane pobiera komputer użytkownika
