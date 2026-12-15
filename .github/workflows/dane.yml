@@ -1,0 +1,17 @@
+name: Dane z komputera
+
+# Komputer co 5 minut wypycha status.json na gałąź „dane”. Ten workflow tylko odbiera
+# wypchnięcie; publikację robi „Monitor pociągów” (workflow_run), bo strona może być
+# publikowana wyłącznie z kontekstu gałęzi main.
+on:
+  push:
+    branches: [dane]
+
+permissions:
+  contents: read
+
+jobs:
+  odebrano:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Nowe dane z komputera (${{ github.sha }})"
