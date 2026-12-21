@@ -14,7 +14,7 @@ Strona: https://konradgorny-blip.github.io/Train-monitor-Konin/
   a `monitor.yml` (workflow_run) publikuje stronę. Cron GitHuba nie uruchamiał się
   niezawodnie, a token w komputerze trzeba by wymieniać razem z telefonem. `monitor.py` sprawdza godzinę
   w Europe/Warsaw i bez `--force` pobiera dane tylko w oknie pracy bieżącego rozkładu
-  (do 12.12.2026: 12:00–16:30, od 13.12.2026: 14:00–19:00).
+  (do 12.12.2026: 12:00–16:30, od 13.12.2026: 12:00–19:00).
 - rozklad-pkp.pl blokuje serwery GitHuba, więc dane pobiera komputer użytkownika
   (self-hosted runner, etykiety `self-hosted, Windows`); GitHub tylko publikuje wynik.
 - `monitor.py` czyta listę odjazdów z Konina na rozklad-pkp.pl, przebiegi pociągów
